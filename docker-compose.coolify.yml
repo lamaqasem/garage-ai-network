@@ -4,7 +4,7 @@ services:
     build:
       context: ./server
     ports:
-      - "8080:8000"
+      - "8081:8000"
     restart: unless-stopped
     volumes:
       # كاش YAMNet - عشان ما يعيد تحميله من الإنترنت مع كل إعادة تشغيل
