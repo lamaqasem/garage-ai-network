@@ -1,0 +1,53 @@
+# docker-compose.yml
+# -------------------
+# للاختبار السريع على أي جهاز عندك Docker (حتى قبل ما تجهز Proxmox/ContainerLab):
+#   docker compose up --build
+#
+# هاد بيشغل السيرفر + 3 كلاينتس على نفس الشبكة الافتراضية تبع Docker،
+# نفس منطق ContainerLab بس أبسط وأسرع للتجربة المحلية.
+
+services:
+  server:
+    build: ./server
+    container_name: garage-server
+    ports:
+      - "8000:8000"
+    networks:
+      - garage-net
+
+  client1:
+    build: ./client
+    container_name: garage-client1
+    depends_on:
+      - server
+    environment:
+      SERVER_URL: "http://server:8000"
+      CLIENT_NAME: "client1"
+    networks:
+      - garage-net
+
+  client2:
+    build: ./client
+    container_name: garage-client2
+    depends_on:
+      - server
+    environment:
+      SERVER_URL: "http://server:8000"
+      CLIENT_NAME: "client2"
+    networks:
+      - garage-net
+
+  client3:
+    build: ./client
+    container_name: garage-client3
+    depends_on:
+      - server
+    environment:
+      SERVER_URL: "http://server:8000"
+      CLIENT_NAME: "client3"
+    networks:
+      - garage-net
+
+networks:
+  garage-net:
+    driver: bridge

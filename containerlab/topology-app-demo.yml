@@ -1,0 +1,59 @@
+# topology-app-demo.yml  (اختياري / بونص)
+# ---------------------------------------
+# ⚠️ هاد الملف مو المطلوب من الدكتور. جزئية الشبكة اللي بدها تتعرض هي topology.yml
+# (راوتر + كلاينتس عاديين لاختبار الاتصال). هاد الملف هون بس Bonus لو حبيت
+# تجرب تشغل الابلكيشن نفسه فعليًا جوا ContainerLab بدل Coolify، مو أساسي للعرض.
+#
+# شبكة ContainerLab: سيرفر واحد (garage-server) + 3 كلاينتس (client1, client2, client3)
+# كلهم متوصلين على نفس الـ management network تبع containerlab (clab)، فبيقدروا يحكوا
+# مع بعض بالاسم مباشرة (DNS داخلي: server, client1, client2, client3).
+#
+# قبل ما تشغّل هاد الملف، لازم تبني الصور (images) مرة وحدة من جذر المشروع:
+#   cd garage-ai-network
+#   docker build -t garage-ai/server:latest ./server
+#   docker build -t garage-ai/client:latest ./client
+#
+# بعدين تشغل الـ lab:
+#   sudo containerlab deploy -t containerlab/topology.yml
+#
+# ولإيقافه:
+#   sudo containerlab destroy -t containerlab/topology.yml
+
+name: garage-ai-network
+
+topology:
+  nodes:
+    server:
+      kind: linux
+      image: garage-ai/server:latest
+      ports:
+        - "8000:8000"
+      # لو حابب تحتفظ بكاش YAMNet بين تشغيلة وتشغيلة بدل ما يعيد تحميله من الإنترنت كل مرة:
+      # binds:
+      #   - yamnet-cache:/root/.cache
+
+    client1:
+      kind: linux
+      image: garage-ai/client:latest
+      env:
+        SERVER_URL: "http://server:8000"
+        CLIENT_NAME: "client1"
+
+    client2:
+      kind: linux
+      image: garage-ai/client:latest
+      env:
+        SERVER_URL: "http://server:8000"
+        CLIENT_NAME: "client2"
+
+    client3:
+      kind: linux
+      image: garage-ai/client:latest
+      env:
+        SERVER_URL: "http://server:8000"
+        CLIENT_NAME: "client3"
+
+  links:
+    - endpoints: ["server:eth1", "client1:eth1"]
+    - endpoints: ["server:eth2", "client2:eth1"]
+    - endpoints: ["server:eth3", "client3:eth1"]

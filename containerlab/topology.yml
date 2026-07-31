@@ -1,0 +1,62 @@
+# topology.yml
+# ------------
+# هاد هو المطلوب من الدكتور بالضبط لجزئية "النتورك": شبكة تحاكي الواقع فيها
+# راوتر + كلاينتس، وبنختبر الاتصال بينهن. هاد الجزء **منفصل تمامًا** عن تطبيق
+# تشخيص الأعطال (اللي بينشر عن طريق Coolify على السيرفر) — هون بس عرض لمهارة
+# بناء شبكة (Networking)، مش لازم يشغّل الـ AI app جواته.
+#
+# التصميم:
+#   client1 (172.20.1.10/24) --- router (172.20.1.1 / 172.20.2.1) --- client2 (172.20.2.10/24)
+#
+# الراوتر عبارة عن container عادي (Alpine + iproute2) مفعّل فيه IP forwarding،
+# ومعمول له static routes بسيطة عشان يمرر الترافيك بين الشبكتين، بدون ما يحتاج
+# أي Nested Virtualization أو صور راوتر ثقيلة (زي Cisco/Juniper) — يعني بيشتغل
+# عادي حتى جوا LXC Container بـ Proxmox.
+#
+# التشغيل:
+#   sudo containerlab deploy -t containerlab/topology.yml
+#
+# اختبار الاتصال (بعد ما يشتغل):
+#   docker exec -it clab-garage-network-client1 ping -c 3 172.20.2.10
+#   docker exec -it clab-garage-network-client2 ping -c 3 172.20.1.10
+#
+# الإيقاف:
+#   sudo containerlab destroy -t containerlab/topology.yml
+
+name: garage-network
+
+topology:
+  kinds:
+    linux:
+      image: alpine:3.20
+
+  nodes:
+    router:
+      kind: linux
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+        - apk add --no-cache iproute2 iputils
+
+    client1:
+      kind: linux
+      exec:
+        - apk add --no-cache iproute2 iputils
+        - ip route add 172.20.2.0/24 via 172.20.1.1
+
+    client2:
+      kind: linux
+      exec:
+        - apk add --no-cache iproute2 iputils
+        - ip route add 172.20.1.0/24 via 172.20.2.1
+
+  links:
+    - endpoints: ["router:eth1", "client1:eth1"]
+    - endpoints: ["router:eth2", "client2:eth1"]
+
+# ملاحظة: containerlab بيعطي كل link عنوان IP تلقائيًا من نطاق افتراضي.
+# لو حبيت تثبّت العناوين بالضبط زي المكتوب فوق (172.20.1.x / 172.20.2.x)،
+# بتقدر تحدد mgmt network بالأعلى أو تضيف عناوين يدويًا بعد الـ deploy عن طريق:
+#   docker exec clab-garage-network-router ip addr add 172.20.1.1/24 dev eth1
+#   docker exec clab-garage-network-router ip addr add 172.20.2.1/24 dev eth2
+#   docker exec clab-garage-network-client1 ip addr add 172.20.1.10/24 dev eth1
+#   docker exec clab-garage-network-client2 ip addr add 172.20.2.10/24 dev eth1

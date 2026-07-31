@@ -1,0 +1,28 @@
+# docker-compose.coolify.yml
+# --------------------------
+# هاد الملف يلي بتشاور عليه Coolify (أو أي منصة نشر مشابهة تشتغل بـ git + docker-compose).
+# فيه بس السيرفر (الابلكيشن الفعلي المطلوب نشره)، بدون clients تجريبية —
+# لأنه Coolify هدفه ينشر لك خدمة وحدة شغالة وبس، مش بيئة اختبار متعددة containers.
+#
+# بالمنصّة، أشّر على هاد الملف كـ "Docker Compose" source، أو استخدم ./server
+# مباشرة كـ "Dockerfile" source إذا المنصة بتطلب Dockerfile مباشر بدل compose.
+#
+# ⚠️ تصحيح مهم: ما تحطش "ports: 8000:8000" هون! Coolify نفسه غالبًا شاغل بورت 8000
+# على نفس السيرفر (لوحة التحكم تبعه)، فلو ثبّتي نفس البورت هون رح يصير تعارض.
+# بدل هيك، استخدمي "expose" بس (يعني البورت مكشوف جوا شبكة Docker الداخلية)،
+# وخلي Coolify نفسه يتحكم بالتوجيه للخارج (عن طريق الـ Proxy تبعه أو بورت عشوائي
+# يحدده هو). بالواجهة، حددي "Port" = 8000 كبورت الـ container الداخلي بس.
+
+services:
+  server:
+    build:
+      context: ./server
+    expose:
+      - "8000"
+    restart: unless-stopped
+    volumes:
+      # كاش YAMNet - عشان ما يعيد تحميله من الإنترنت مع كل إعادة تشغيل
+      - yamnet-cache:/root/.cache
+
+volumes:
+  yamnet-cache:
