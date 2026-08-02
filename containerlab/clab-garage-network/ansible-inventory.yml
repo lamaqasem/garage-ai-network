@@ -8,8 +8,8 @@ all:
     linux:
       hosts:
         clab-garage-network-client1:
-          ansible_host: 172.20.20.4
-        clab-garage-network-client2:
           ansible_host: 172.20.20.3
+        clab-garage-network-client2:
+          ansible_host: 172.20.20.4
         clab-garage-network-router:
           ansible_host: 172.20.20.2
